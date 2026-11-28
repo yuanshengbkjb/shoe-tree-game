@@ -3,7 +3,7 @@ import test from 'node:test';
 import { sceneContent } from './scene-content.js';
 import { SCENE_IDS } from './progression.js';
 
-test('the two playable scenes have English copy and direct object interactions', () => {
+test('the two playable scenes have Chinese copy and direct object interactions', () => {
   assert.deepEqual(Object.keys(sceneContent), SCENE_IDS);
 
   for (const sceneId of SCENE_IDS) {
@@ -20,7 +20,17 @@ test('the two playable scenes have English copy and direct object interactions',
     assert.ok(scene.clue, `${sceneId} should have a story clue`);
     assert.ok(scene.soundCue, `${sceneId} should have a sound cue`);
     assert.ok(scene.objects.every((object) => object.response), `${sceneId} objects need world feedback copy`);
-    assert.match(scene.copy, /^[A-Z]/, `${sceneId} copy should be written in English`);
+    const playerCopy = [
+      scene.title,
+      scene.imageDescription,
+      scene.copy,
+      scene.prompt,
+      scene.clueTitle,
+      scene.clue,
+      ...scene.objects.flatMap((object) => [object.label, object.response]),
+    ].join('\n');
+    assert.match(scene.copy, /^[\u3400-\u9fff]/, `${sceneId} copy should be written in Chinese`);
+    assert.doesNotMatch(playerCopy, /[A-Za-z]/, `${sceneId} player-facing copy should not contain English`);
   }
 });
 
@@ -37,7 +47,7 @@ test('The Bandstand has a direct gramophone interaction', () => {
   const bandstand = sceneContent.bandstand;
 
   assert.ok(bandstand, 'Bandstand content should be available after unlocking');
-  assert.equal(bandstand.title, 'The Bandstand');
+  assert.equal(bandstand.title, '乐台');
   assert.equal(bandstand.image, '/images/bandstand.jpg');
   assert.equal(bandstand.objects[0].kind, 'gramophone');
   assert.match(bandstand.clue, /1947/);

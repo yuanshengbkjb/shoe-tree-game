@@ -54,7 +54,7 @@ function SceneObject({ sceneId, object, pulse, clueFound, entered, onActivate })
       style={object.swingDelay !== undefined ? { '--swing-delay': `${object.swingDelay}ms` } : undefined}
       role="button"
       tabIndex={entered ? 0 : -1}
-      aria-label={`Touch ${object.label}`}
+      aria-label={`触碰${object.label}`}
       aria-pressed={Boolean(clueFound && object.clueTarget)}
       onClick={() => onActivate(object)}
       onKeyDown={press}
@@ -151,7 +151,7 @@ export default function App() {
     try {
       window.localStorage.setItem(SAVE_KEY, serializeProgress(progress));
     } catch {
-      setAudioNotice('Progress will last for this visit only.');
+      setAudioNotice('进度只会在本次访问中保留。');
     }
   }, [progress]);
 
@@ -169,14 +169,14 @@ export default function App() {
     setEntered(true);
     const available = soundscape.setEnabled(true);
     setSoundEnabled(available);
-    if (!available) setAudioNotice('Sound is not available in this browser.');
+    if (!available) setAudioNotice('此浏览器无法播放声音。');
   }
 
   function toggleSound() {
     const next = !soundEnabled;
     const available = soundscape.setEnabled(next);
     if (!available) {
-      setAudioNotice('Sound is not available in this browser.');
+      setAudioNotice('此浏览器无法播放声音。');
       return;
     }
     setSoundEnabled(next);
@@ -187,7 +187,7 @@ export default function App() {
     if (!entered) return;
     const cycle = (pulse?.cycle ?? 0) + 1;
     setPulse({ sceneId: scene.id, objectId: object.id, cycle });
-    setCaption(object.response || 'The park answers from somewhere nearby.');
+    setCaption(object.response || '附近的公园传来回应。');
     if (soundEnabled) soundscape.playCue(scene.soundCue);
 
     schedule(() => {
@@ -250,8 +250,8 @@ export default function App() {
             <g className={`fete-program ${pulse?.sceneId === 'bandstand' ? 'programme-lifting' : ''}`}>
               <path className="programme-paper" d="M0 0l148 7l-7 190l-136 -8z" />
               <path className="programme-rule" d="M18 52l110 5m-113 19l105 4m-107 17l91 4" />
-              <text className="programme-title" x="17" y="34">AUTUMN FÊTE</text>
-              <text className="programme-date" x="18" y="145">2 NOV 1947</text>
+              <text className="programme-title" x="17" y="34">秋季庆典</text>
+              <text className="programme-date" x="18" y="145">1947年11月2日</text>
               <path className="programme-fold" d="M125 6l23 1l-1 27z" />
             </g>
           </g>
@@ -281,23 +281,23 @@ export default function App() {
 
       <header className="game-header" aria-hidden={!entered}>
         <div className="park-mark">
-          <span className="park-mark-ring" aria-hidden="true">ST</span>
-          <span>THE SHOE TREE</span>
+          <span className="park-mark-ring" aria-hidden="true">鞋</span>
+          <span>鞋树怪谈</span>
         </div>
         <div className="chapter-readout" aria-live="polite">
           <h1 className="chapter-title">{scene.title}</h1>
           <span className="readout-rule" aria-hidden="true" />
-          <span>{scene.number} <i>/</i> 10</span>
+          <span>第 {scene.number} 幕 <i>/</i> 共 {TOTAL_SCENES} 幕</span>
         </div>
-        <button className="sound-control" type="button" onClick={toggleSound} disabled={!entered} aria-pressed={soundEnabled} aria-label={soundEnabled ? 'Turn sound off' : 'Turn sound on'}>
+        <button className="sound-control" type="button" onClick={toggleSound} disabled={!entered} aria-pressed={soundEnabled} aria-label={soundEnabled ? '关闭声音' : '开启声音'}>
           <SoundGlyph enabled={soundEnabled} />
-          <span>{soundEnabled ? 'SOUND ON' : 'SOUND OFF'}</span>
+          <span>{soundEnabled ? '声音开启' : '声音关闭'}</span>
         </button>
       </header>
 
       <div className="scene-prompt" id="scene-prompt" aria-live="polite" aria-hidden={!entered}>
         <span className="prompt-pin" aria-hidden="true" />
-          <span>{caption || (clueFound ? `FRAGMENT FOUND / ${scene.number}` : scene.prompt)}</span>
+          <span>{caption || (clueFound ? `线索已发现 · ${scene.number}` : scene.prompt)}</span>
       </div>
 
       <section className={`story-ink ${clueFound ? 'story-ink-found' : ''}`} aria-live="polite" aria-atomic="true" aria-hidden={!entered}>
@@ -307,12 +307,12 @@ export default function App() {
         {clueFound && <p className="ink-copy">{scene.clue}</p>}
       </section>
 
-      <nav className="route-line" aria-label="Unlocked park locations" aria-hidden={!entered}>
+      <nav className="route-line" aria-label="公园地点解锁进度" aria-hidden={!entered}>
         <span className="route-progress" style={{ width: `${(progress.discoveredClues.length / TOTAL_SCENES) * 100}%` }} />
         {Array.from({ length: TOTAL_SCENES }, (_, index) => {
           const sceneId = SCENE_IDS[index];
           const open = sceneId ? canOpenScene(progress, sceneId) : false;
-          const destination = sceneId ? sceneContent[sceneId].title : 'A later park location';
+          const destination = sceneId ? sceneContent[sceneId].title : '后续地点';
           return (
             <button
               key={sceneId || `future-${index}`}
@@ -320,7 +320,7 @@ export default function App() {
               type="button"
               disabled={!entered || !open}
               onClick={() => sceneId && handleSceneChange(sceneId)}
-              aria-label={`${String(index + 1).padStart(2, '0')} ${destination}${open ? '' : ', locked'}`}
+              aria-label={`第${String(index + 1).padStart(2, '0')}幕：${destination}${open ? '' : '，尚未解锁'}`}
               aria-current={sceneId === scene.id ? 'step' : undefined}
             >
               <span />
@@ -332,25 +332,25 @@ export default function App() {
 
       {clueFound && activeIndex < SCENE_IDS.length - 1 && (
         <button className="walk-on" type="button" aria-hidden={!entered} disabled={!entered} onClick={() => handleSceneChange(SCENE_IDS[activeIndex + 1])}>
-          <span>WALK ON</span><span aria-hidden="true">↗</span>
+          <span>继续前行</span><span aria-hidden="true">↗</span>
         </button>
       )}
       {clueFound && activeIndex === SCENE_IDS.length - 1 && (
         <button className="walk-on ending-action" type="button" aria-hidden={!entered} disabled={!entered} onClick={() => handleSceneChange('north-gate')}>
-          <span>RETRACE YOUR STEPS</span><span aria-hidden="true">↶</span>
+          <span>沿原路返回</span><span aria-hidden="true">↶</span>
         </button>
       )}
       {audioNotice && <span className="audio-notice" role="status">{audioNotice}</span>}
 
       {!entered && (
         <div className="opening-screen" role="dialog" aria-modal="true" aria-labelledby="opening-title">
-          <p className="opening-kicker">A PARK AFTER CLOSING</p>
-          <h1 id="opening-title">The Park<br />is Closed.</h1>
-          <p className="opening-whisper">Someone is still walking.</p>
+          <p className="opening-kicker">英国公园怪谈</p>
+          <h1 id="opening-title">公园已闭，<br />仍有脚步。</h1>
+          <p className="opening-whisper">可门后，仍有人在行走。</p>
           <button className="enter-park" type="button" onClick={beginPark}>
-            <span>ENTER THE PARK</span><span aria-hidden="true">↓</span>
+            <span>进入公园</span><span aria-hidden="true">↓</span>
           </button>
-          <span className="opening-date">A LOCAL LEGEND · NOVEMBER, 1947</span>
+          <span className="opening-date">一则地方怪谈 · 1947年11月</span>
         </div>
       )}
     </main>

@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
 @theme {
-  --font-display: "Baskerville", "Palatino Linotype", Georgia, serif;
-  --font-body: "Avenir Next", "Trebuchet MS", sans-serif;
+  --font-display: "Songti SC", "Noto Serif CJK SC", "STSong", serif;
+  --font-body: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
 }
 
 :root {
@@ -144,9 +144,9 @@ button:focus-visible { outline: 1px solid #f1d7a8; outline-offset: 5px; }
   width: max-content;
   align-items: center;
   gap: 11px;
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 700;
-  letter-spacing: 0.19em;
+  letter-spacing: 0.08em;
 }
 
 .park-mark-ring {
@@ -164,8 +164,8 @@ button:focus-visible { outline: 1px solid #f1d7a8; outline-offset: 5px; }
   display: flex;
   align-items: center;
   gap: 13px;
-  font-size: 9px;
-  letter-spacing: 0.16em;
+  font-size: 10px;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   white-space: nowrap;
 }
@@ -185,9 +185,9 @@ button:focus-visible { outline: 1px solid #f1d7a8; outline-offset: 5px; }
   background: none;
   color: inherit;
   cursor: pointer;
-  font-size: 8px;
+  font-size: 11px;
   font-weight: 600;
-  letter-spacing: 0.17em;
+  letter-spacing: 0.05em;
   transition: color 220ms ease;
 }
 
@@ -231,7 +231,7 @@ button:focus-visible { outline: 1px solid #f1d7a8; outline-offset: 5px; }
   max-width: 28ch;
   margin: 0;
   font: 23px/1.36 var(--font-display);
-  letter-spacing: -0.015em;
+  letter-spacing: 0;
   text-wrap: pretty;
 }
 
@@ -297,9 +297,9 @@ button:focus-visible { outline: 1px solid #f1d7a8; outline-offset: 5px; }
   background: none;
   color: #eee0c7;
   cursor: pointer;
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 700;
-  letter-spacing: 0.2em;
+  letter-spacing: 0.06em;
   transition: color 220ms ease, border-color 220ms ease;
 }
 
@@ -339,16 +339,16 @@ button:focus-visible { outline: 1px solid #f1d7a8; outline-offset: 5px; }
 .opening-kicker, .opening-date {
   margin: 0;
   color: rgba(235, 226, 208, 0.72);
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 700;
-  letter-spacing: 0.24em;
+  letter-spacing: 0.1em;
 }
 
 .opening-screen h1 {
   margin: 23px 0 0 -5px;
   color: #f0e9da;
   font: 400 clamp(70px, 9vw, 132px)/0.83 var(--font-display);
-  letter-spacing: -0.065em;
+  letter-spacing: 0.035em;
   text-shadow: 0 5px 35px rgba(8, 12, 10, 0.35);
 }
 
@@ -370,14 +370,14 @@ button:focus-visible { outline: 1px solid #f1d7a8; outline-offset: 5px; }
   background: none;
   color: #eee3d0;
   cursor: pointer;
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 700;
-  letter-spacing: 0.22em;
+  letter-spacing: 0.08em;
 }
 
 .enter-park span:last-child { font: 23px/1 var(--font-display); transition: transform 240ms ease; }
 .enter-park:hover span:last-child { transform: translateY(4px); }
-.opening-date { margin: 33px 0 0 3px; font-size: 7px; letter-spacing: 0.19em; }
+.opening-date { margin: 33px 0 0 3px; font-size: 10px; letter-spacing: 0.07em; }
 
 .scene-object { cursor: pointer; outline: none; }
 .scene-object:focus-visible .object-hit-area { fill: rgba(241, 215, 168, 0.09); stroke: rgba(241, 215, 168, 0.85); stroke-width: 2; stroke-dasharray: 8 7; }
@@ -409,8 +409,8 @@ button:focus-visible { outline: 1px solid #f1d7a8; outline-offset: 5px; }
 .fete-program.programme-lifting { animation: programme-lift 1.05s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
 .programme-paper { fill: #d8c7a7; stroke: #654e37; stroke-width: 3; }
 .programme-rule { fill: none; stroke: rgba(80, 59, 42, 0.52); stroke-width: 1.5; }
-.programme-title { fill: #514332; font: 11px var(--font-display); letter-spacing: 0.08em; }
-.programme-date { fill: #684a32; font: 13px var(--font-body); font-weight: 700; letter-spacing: 0.07em; }
+.programme-title { fill: #514332; font: 11px var(--font-display); letter-spacing: 0.02em; }
+.programme-date { fill: #684a32; font: 13px var(--font-body); font-weight: 700; letter-spacing: 0.01em; }
 .programme-fold { fill: #eadbbd; stroke: #80694a; stroke-width: 1; }
 
 .prints-reveal path { fill: rgba(43, 35, 27, 0.76); stroke: rgba(205, 168, 126, 0.62); stroke-width: 1.4; opacity: 0; transform-box: fill-box; transform-origin: center; animation: print-wet 650ms ease forwards; }
@@ -441,11 +441,11 @@ button:focus-visible { outline: 1px solid #f1d7a8; outline-offset: 5px; }
 
 @media (max-width: 700px) {
   .game-header { top: 14px; right: 17px; left: 17px; grid-template-columns: 1fr auto; align-items: start; }
-  .park-mark { gap: 7px; font-size: 7px; letter-spacing: 0.13em; }
+  .park-mark { gap: 7px; font-size: 9px; letter-spacing: 0.04em; }
   .park-mark-ring { width: 24px; height: 24px; font-size: 11px; }
-  .chapter-readout { position: absolute; top: 43px; left: 0; gap: 8px; font-size: 7px; letter-spacing: 0.12em; }
+  .chapter-readout { position: absolute; top: 43px; left: 0; gap: 8px; font-size: 9px; letter-spacing: 0.03em; }
   .readout-rule { width: 18px; }
-  .sound-control { min-height: 36px; gap: 6px; font-size: 7px; }
+  .sound-control { min-height: 36px; gap: 6px; font-size: 9px; letter-spacing: 0.02em; }
   .sound-control svg { width: 17px; height: 17px; }
   .scene-prompt { top: 82px; right: 17px; max-width: 52%; font-size: 13px; text-align: right; }
   .story-ink { bottom: 104px; left: 18px; width: calc(100% - 36px); padding-right: 9px; }
@@ -454,13 +454,13 @@ button:focus-visible { outline: 1px solid #f1d7a8; outline-offset: 5px; }
   .ink-copy { max-width: 44ch; font-size: 11px; line-height: 1.48; }
   .route-line { bottom: 15px; left: 15px; width: calc(100% - 30px); }
   .route-stop { width: 22px; height: 22px; flex-basis: 22px; }
-  .walk-on { right: 19px; bottom: 59px; min-height: 34px; font-size: 8px; }
+  .walk-on { right: 19px; bottom: 59px; min-height: 34px; font-size: 10px; letter-spacing: 0.04em; }
   .audio-notice { top: 62px; right: 18px; font-size: 10px; }
   .opening-screen { padding: 10vh 26px 16vh; background: linear-gradient(90deg, rgba(14, 20, 18, 0.65), rgba(14, 20, 18, 0.23)), linear-gradient(0deg, rgba(13, 19, 17, 0.48), transparent 58%); }
-  .opening-screen h1 { margin-top: 20px; font-size: clamp(62px, 16vw, 92px); }
+  .opening-screen h1 { margin-top: 20px; font-size: clamp(48px, 14vw, 84px); }
   .opening-whisper { margin-top: 19px; font-size: 19px; }
   .enter-park { margin-top: 28px; }
-  .opening-date { max-width: 30ch; font-size: 6px; line-height: 1.6; }
+  .opening-date { max-width: 30ch; font-size: 10px; letter-spacing: 0.05em; line-height: 1.6; }
 }
 
 @media (max-height: 520px) {
