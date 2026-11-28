@@ -70,6 +70,24 @@ export function createSoundscape() {
     oscillator.stop(startAt + length + 0.05);
   }
 
+  function playCreak(fromFrequency, toFrequency, delay, length, volume) {
+    if (!context || !master || !enabled) return;
+
+    const oscillator = context.createOscillator();
+    const gain = context.createGain();
+    const startAt = context.currentTime + delay;
+    oscillator.type = 'triangle';
+    oscillator.frequency.setValueAtTime(fromFrequency, startAt);
+    oscillator.frequency.exponentialRampToValueAtTime(toFrequency, startAt + length * 0.72);
+    gain.gain.setValueAtTime(0.0001, startAt);
+    gain.gain.exponentialRampToValueAtTime(volume, startAt + 0.07);
+    gain.gain.exponentialRampToValueAtTime(0.0001, startAt + length);
+    oscillator.connect(gain);
+    gain.connect(master);
+    oscillator.start(startAt);
+    oscillator.stop(startAt + length + 0.05);
+  }
+
   function playFootfall(delay, volume = 0.06) {
     if (!context || !master || !enabled) return;
 
@@ -117,19 +135,21 @@ export function createSoundscape() {
   function playCue(cue) {
     if (!context || !enabled) return;
 
-    if (cue === 'gate') {
-      playTone(420, 0, 0.6, 0.035, 'triangle');
-      playTone(294, 0.34, 0.8, 0.025, 'sine');
-      playFootfall(0.7, 0.045);
-      playFootfall(1.12, 0.035);
+    if (cue === 'shoes') {
+      playCreak(330, 248, 0, 0.48, 0.035);
+      playCreak(285, 224, 0.2, 0.62, 0.026);
+      playFootfall(0.54, 0.035);
       return;
     }
 
-    if (cue === 'bandstand') {
-      playTone(392, 0, 0.9, 0.025);
-      playTone(330, 0.42, 1.1, 0.02);
-      playTone(262, 0.92, 1.25, 0.018);
-      playFootfall(1.7, 0.035);
+    if (cue === 'gramophone') {
+      playTone(196, 0, 1.25, 0.012, 'triangle');
+      playTone(392, 0.06, 0.78, 0.022, 'sine');
+      playTone(494, 0.47, 0.68, 0.018, 'sine');
+      playTone(587, 0.91, 0.88, 0.017, 'sine');
+      playTone(494, 1.35, 0.72, 0.016, 'sine');
+      playTone(392, 1.81, 1.05, 0.014, 'triangle');
+      playFootfall(2.32, 0.018);
     }
   }
 

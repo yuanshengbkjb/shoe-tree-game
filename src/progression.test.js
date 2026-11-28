@@ -5,6 +5,10 @@ import {
   createInitialProgress,
   discoverClue,
   openScene,
+  restoreProgress,
+  SCENE_IDS,
+  serializeProgress,
+  TOTAL_SCENES,
 } from './progression.js';
 
 test('a new visit starts at The North Gate with no discovered clues', () => {
@@ -36,4 +40,39 @@ test('returning to the North Gate keeps both discovered clues', () => {
 
   assert.deepEqual(backAtGate.discoveredClues, ['north-gate', 'bandstand']);
   assert.equal(backAtGate.activeScene, 'north-gate');
+});
+
+test('only the first two scenes are playable in this pass', () => {
+  assert.deepEqual(SCENE_IDS, [
+    'north-gate',
+    'bandstand',
+  ]);
+  assert.equal(TOTAL_SCENES, 10);
+});
+
+test('later scenes remain unavailable even after both opening clues', () => {
+  let progress = createInitialProgress();
+  assert.equal(canOpenScene(progress, 'rose-walk'), false);
+
+  progress = openScene(discoverClue(progress), 'bandstand');
+  progress = discoverClue(progress);
+  assert.equal(canOpenScene(progress, 'rose-walk'), false);
+});
+
+test('progress can be restored and malformed saves safely reset', () => {
+  const found = openScene(discoverClue(createInitialProgress()), 'bandstand');
+  const restored = restoreProgress(serializeProgress(found));
+
+  assert.deepEqual(restored, found);
+  assert.deepEqual(restoreProgress('{broken'), createInitialProgress());
+});
+
+test('restored progress cannot skip missing clues or unlock unknown scenes', () => {
+  const restored = restoreProgress(JSON.stringify({
+    activeScene: 'south-gate',
+    discoveredClues: ['north-gate', 'bandstand', 'rose-walk', 'made-up-scene'],
+  }));
+
+  assert.equal(restored.activeScene, 'bandstand');
+  assert.deepEqual(restored.discoveredClues, ['north-gate', 'bandstand']);
 });
