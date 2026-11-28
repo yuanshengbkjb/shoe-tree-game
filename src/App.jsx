@@ -53,7 +53,10 @@ export default function App() {
         <div
           key={scene.id}
           className="scene-art scene-enter"
-          style={{ backgroundImage: `url("${scene.image}")` }}
+          style={{
+            backgroundImage: `url("${scene.image}")`,
+            backgroundPosition: scene.imagePosition || 'center',
+          }}
           aria-hidden="true"
         />
         <div className="scene-shade" aria-hidden="true" />
@@ -77,6 +80,7 @@ export default function App() {
           onClick={handleInvestigate}
           aria-label={clueFound ? 'Read the discovered clue again' : scene.hotspotDescription}
           aria-expanded={clueFound}
+          aria-controls="clue-entry"
         >
           <span className="hotspot-ring" aria-hidden="true" />
           <span className="hotspot-label">
@@ -93,10 +97,15 @@ export default function App() {
 
       <aside className="story-panel">
         <header className="panel-header">
-          <a className="wordmark" href="#top" aria-label="The Shoe Tree home">
+          <button
+            className="wordmark"
+            type="button"
+            onClick={() => handleSceneChange('north-gate')}
+            aria-label="Return to The North Gate"
+          >
             <span className="wordmark-mark" aria-hidden="true">ST</span>
             <span>THE SHOE TREE</span>
-          </a>
+          </button>
           <button
             className={`sound-toggle ${soundEnabled ? 'sound-on' : ''}`}
             type="button"
@@ -113,7 +122,7 @@ export default function App() {
           <h1>{scene.title}</h1>
           <p className="story-intro">{scene.opening}</p>
 
-          <div className={`clue-entry ${clueFound ? 'clue-entry-open' : ''}`} aria-live="polite">
+          <div id="clue-entry" className={`clue-entry ${clueFound ? 'clue-entry-open' : ''}`} aria-live="polite">
             {clueFound ? (
               <>
                 <p className="clue-label">DISCOVERED FRAGMENT / {scene.number}</p>

@@ -28,3 +28,12 @@ test('the player can enter an unlocked scene without losing clue progress', () =
   assert.equal(atBandstand.activeScene, 'bandstand');
   assert.deepEqual(atBandstand.discoveredClues, ['north-gate']);
 });
+
+test('returning to the North Gate keeps both discovered clues', () => {
+  const atBandstand = openScene(discoverClue(createInitialProgress()), 'bandstand');
+  const withBandstandClue = discoverClue(atBandstand);
+  const backAtGate = openScene(withBandstandClue, 'north-gate');
+
+  assert.deepEqual(backAtGate.discoveredClues, ['north-gate', 'bandstand']);
+  assert.equal(backAtGate.activeScene, 'north-gate');
+});
