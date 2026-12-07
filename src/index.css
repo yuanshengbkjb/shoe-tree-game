@@ -590,7 +590,7 @@ button:focus-visible { outline: 1px solid #f1d7a8; outline-offset: 5px; }
 }
 
 .opening-screen h1 {
-  max-width: 8em;
+  max-width: 10em;
   margin: 18px 0 0;
   color: #f2ebdc;
   font: 400 clamp(36px, min(7vw, 11vh), 72px)/1.12 var(--font-display);

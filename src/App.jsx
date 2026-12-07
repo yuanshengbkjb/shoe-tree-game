@@ -633,13 +633,13 @@ export default function App() {
 
       {!entered && (
         <div className="opening-screen" role="dialog" aria-modal="true" aria-labelledby="opening-title">
-          <p className="opening-kicker">英国公园怪谈</p>
-          <h1 id="opening-title">公园已闭，<br />仍有脚步。</h1>
-          <p className="opening-whisper">可门后，仍有人在行走。</p>
+          <p className="opening-kicker">A British Park Ghost Story</p>
+          <h1 id="opening-title">The park is closed.<br />Footsteps linger.</h1>
+          <p className="opening-whisper">Behind the gates, someone is still walking.</p>
           <button className="enter-park" type="button" onClick={beginPark}>
-            <span>进入公园</span><span aria-hidden="true">↓</span>
+            <span>Enter the park</span><span aria-hidden="true">↓</span>
           </button>
-          <span className="opening-date">一则地方怪谈 · 1947年11月</span>
+          <span className="opening-date">A local legend · November 1947</span>
         </div>
       )}
     </main>
