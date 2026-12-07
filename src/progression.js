@@ -1,4 +1,4 @@
-export const SCENE_IDS = ['north-gate', 'bandstand'];
+export const SCENE_IDS = ['north-gate', 'bandstand', 'rose-path', 'duck-pond', 'playground', 'yew-maze', 'cricket-pavilion', 'greenhouse', 'keeper-cottage', 'south-gate'];
 export const TOTAL_SCENES = 10;
 
 export function createInitialProgress() {

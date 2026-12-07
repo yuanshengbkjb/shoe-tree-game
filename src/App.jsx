@@ -29,21 +29,18 @@ function readSavedProgress() {
   }
 }
 
-function SceneObject({ sceneId, object, pulse, clueFound, entered, onActivate }) {
-  const active = pulse?.sceneId === sceneId && pulse.objectId === object.id;
-  const neighboringSwing = pulse?.sceneId === sceneId && object.kind === 'shoe';
+function SceneObject({ sceneId, object, pulse, clueFound, entered, playing, enabled = true, onActivate }) {
+  const active = playing || (pulse?.sceneId === sceneId && pulse.objectId === object.id);
   const className = [
     'scene-object',
     `object-${object.kind}`,
-    object.tone ? `shoe-tone-${object.tone}` : '',
     active ? 'is-reacting' : '',
-    neighboringSwing && !active ? 'is-answering' : '',
     clueFound && object.clueTarget ? 'is-discovered' : '',
   ].filter(Boolean).join(' ');
   const press = (event) => {
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
-      onActivate(object);
+      if (enabled) onActivate(object);
     }
   };
 
@@ -51,60 +48,131 @@ function SceneObject({ sceneId, object, pulse, clueFound, entered, onActivate })
     <g
       className={className}
       transform={`translate(${object.x} ${object.y})`}
-      style={object.swingDelay !== undefined ? { '--swing-delay': `${object.swingDelay}ms` } : undefined}
       role="button"
-      tabIndex={entered ? 0 : -1}
-      aria-label={`触碰${object.label}`}
-      aria-pressed={Boolean(clueFound && object.clueTarget)}
-      onClick={() => onActivate(object)}
+      tabIndex={entered && enabled ? 0 : -1}
+      aria-label={`Touch the ${object.label}`}
+      aria-pressed={Boolean(playing || (clueFound && object.clueTarget))}
+      aria-disabled={!enabled}
+      onClick={() => { if (enabled) onActivate(object); }}
       onKeyDown={press}
     >
-      <ObjectIllustration object={object} active={active} clueFound={clueFound} />
-      <rect className="object-hit-area" width={object.w} height={object.h} />
+      <ObjectIllustration object={object} active={active} />
+      <rect className="object-hit-area" x={object.hitArea?.x ?? 0} y={object.hitArea?.y ?? 0} width={object.hitArea?.w ?? object.w} height={object.hitArea?.h ?? object.h} />
     </g>
   );
 }
 
-function ObjectIllustration({ object, active, clueFound }) {
-  const { w, h, kind } = object;
+function ObjectIllustration({ object, active }) {
+  const { kind } = object;
 
-  if (kind === 'shoe') {
+  if (object.art?.layers) return object.art.layers.map(({ src, state, x, y, width, height }) => (
+    <image key={src} className={`interactive-art prop-${state}`} href={src} x={x} y={y} width={width} height={height} preserveAspectRatio="none" />
+  ));
+
+  if (['church-clock', 'church-notice', 'church-door'].includes(kind)) {
+    const art = object.art;
+    // Crop transparent padding in SVG so both generated states share the same scene bounds.
+    if (kind === 'church-clock') return (
+      <g className="church-prop">
+        <svg x={art.x} y={art.y} width={art.width} height={art.height} viewBox={art.crop} preserveAspectRatio="none" overflow="hidden">
+          <image href={art.dial} width={art.sourceWidth} height={art.sourceHeight} />
+        </svg>
+        <g className="church-clock-hands">
+          <path className="church-clock-hour" d="M835 293l-0.5-13 1.5 0 0.5 13z" />
+          <path className="church-clock-minute" d="M835 293l-0.3-18.5 1.3-0.5 0.4 19z" />
+          <circle className="church-clock-pin" cx="835.5" cy="293" r="1.5" />
+        </g>
+      </g>
+    );
     return (
-      <g className="shoe-pivot">
-        <image
-          className="shoe-art"
-          href="/images/hanging-boot.png"
-          width={w}
-          height={h}
-          transform={object.flip ? `translate(${w} 0) scale(-1 1)` : undefined}
-          preserveAspectRatio="xMidYMid meet"
-        />
-        {object.tag && (
-          <g className={`shoe-tag ${active || clueFound ? 'tag-falls' : ''}`} transform={`translate(${w * 0.56} ${h * 0.63})`}>
-            <path d="M0 0h31l-3 35H4z" />
-            <circle cx="16" cy="5" r="2" />
-            <text x="7" y="23">47</text>
-          </g>
-        )}
+      <g className="church-prop">
+        <svg className="church-prop-idle" x={art.x} y={art.y} width={art.width} height={art.height} viewBox={art.crop} preserveAspectRatio="none" overflow="hidden">
+          <image href={art.src} width={art.sourceWidth} height={art.sourceHeight} />
+        </svg>
+        <svg className="church-prop-active" x={art.x} y={art.y} width={art.width} height={art.height} viewBox={art.openCrop} preserveAspectRatio="none" overflow="hidden">
+          <image href={art.open} width={art.sourceWidth} height={art.sourceHeight} />
+        </svg>
+        {kind === 'church-door' && <path className="church-door-gap" d="M835 692 L835 850" />}
       </g>
     );
   }
 
-  if (kind === 'gramophone') {
+  if (object.art) {
+    const art = object.art;
+    if (kind === 'cottage-window') return (
+      <g>
+        <svg className="cottage-window-closed" x={art.x} y={art.y} width={art.width} height={art.height} viewBox={art.closedCrop} preserveAspectRatio="none" overflow="hidden">
+          <image className="interactive-art" href={art.src} width="1671" height="941" />
+        </svg>
+        <svg className="cottage-window-open" x={art.x} y={art.y} width={art.width} height={art.height} viewBox={art.openCrop} preserveAspectRatio="none" overflow="hidden">
+          <image className="interactive-art" href={art.open} width="1671" height="941" />
+        </svg>
+      </g>
+    );
+    if (kind === 'journal') return (
+      <g>
+        <image className="interactive-art cottage-journal-closed" href={art.src} x={art.x} y={art.y} width={art.width} height={art.height} preserveAspectRatio="none" />
+        <image className="interactive-art cottage-journal-open" href={art.open} x={art.x} y={art.y} width={art.width} height={art.height} preserveAspectRatio="none" />
+      </g>
+    );
+    if (kind === 'south-door') return (
+      <g>
+        <image className="interactive-art final-door-closed" href={art.src} x={art.x} y={art.y} width={art.width} height={art.height} preserveAspectRatio="none" />
+        <image className="interactive-art final-door-open" href={art.open} x={art.x} y={art.y} width={art.width} height={art.height} preserveAspectRatio="none" />
+      </g>
+    );
+    if (kind === 'rose') return (
+      <g>
+        <image className="interactive-art rose-taut" href={art.src} x={art.x} y={art.y} width={art.width} height={art.height} preserveAspectRatio="none" />
+        <image className="interactive-art rose-loose" href="./images/handdrawn/interactive/rose-bush-loose.png" x={art.x} y={art.y} width={art.width} height={art.height} preserveAspectRatio="none" />
+      </g>
+    );
+    if (art.gif) return (
+      <g>
+        <image className="interactive-art playground-still" href={art.src} x={art.x} y={art.y} width={art.width} height={art.height} preserveAspectRatio="none" />
+        {active && <image className="interactive-art playground-gif" href={art.gif} x={art.x} y={art.y} width={art.width} height={art.height} preserveAspectRatio="none" />}
+      </g>
+    );
+    if (art.reveal) return (
+      <g>
+        <image className="interactive-art" href={art.src} x={art.x} y={art.y} width={art.width} height={art.height} preserveAspectRatio="none" />
+        {active && <image className="interactive-art glass-message" href={art.reveal} x={art.x} y={art.y} width={art.width} height={art.height} preserveAspectRatio="none" />}
+      </g>
+    );
+    return <image className={`interactive-art ${kind === 'closing-bell' ? 'final-bell' : kind === 'key' ? 'cottage-key' : ''}`} href={art.src} x={art.x} y={art.y} width={art.width} height={art.height} preserveAspectRatio="none" />;
+  }
+
+  if (kind === 'shoe') {
     return (
-      <g className={`gramophone-overlay ${active ? 'record-turns' : ''}`} transform={`translate(${w * 0.22} ${h * 0.19})`}>
-        <g className="record-face">
-          <ellipse className="record-disc" cx={w * 0.31} cy={h * 0.58} rx={w * 0.27} ry={h * 0.18} />
-          <ellipse className="record-groove" cx={w * 0.31} cy={h * 0.58} rx={w * 0.21} ry={h * 0.135} />
-          <ellipse className="record-groove" cx={w * 0.31} cy={h * 0.58} rx={w * 0.15} ry={h * 0.096} />
-          <path className="record-mark" d={`M${w * 0.41} ${h * 0.43}l${w * 0.025} ${h * 0.08}`} />
-          <ellipse className="record-label" cx={w * 0.31} cy={h * 0.58} rx={w * 0.075} ry={h * 0.052} />
-        </g>
-        <path className="record-arm" d={`M${w * 0.52} ${h * 0.4}q${w * 0.15} ${-h * 0.22} ${w * 0.1} ${h * 0.03}l${-w * 0.14} ${h * 0.16}`} />
-        <g className="crank-turner">
-          <path className="crank-handle" d={`M${w * 0.54} ${h * 0.63}L${w * 0.69} ${h * 0.5}L${w * 0.68} ${h * 0.4}`} />
-          <circle className="crank-knob" cx={w * 0.68} cy={h * 0.4} r="4" />
-        </g>
+      <g className="shoe-parts">
+        {object.parts.map((part) => (
+          <g
+            key={part.src}
+            className="shoe-swing"
+            style={{
+              '--swing-origin': `${(part.anchorX / 1672) * 100}% ${(part.anchorY / 941) * 100}%`,
+              '--swing-delay': `${part.delay}ms`,
+            }}
+          >
+            <image className="shoe-artwork" href={part.src} x={part.x} y={part.y} width={part.width} height={part.height} preserveAspectRatio="xMidYMid meet" />
+          </g>
+        ))}
+      </g>
+    );
+  }
+
+  if (kind === 'tag') {
+    return (
+      <g className="tag-swing">
+        <image className="tag-artwork" href="./images/handdrawn/hanging-paper-note.png" x="693.5" y="150" width="67" height="98" preserveAspectRatio="none" />
+      </g>
+    );
+  }
+
+  if (kind === 'programme') {
+    return (
+      <g className={`programme-curl ${active ? 'corner-lifting' : ''}`}>
+        <image href="./images/handdrawn/programme-torn-corner.png" x="220" y="288" width="70" height="70" preserveAspectRatio="none" />
       </g>
     );
   }
@@ -123,37 +191,69 @@ function SoundGlyph({ enabled }) {
 
 export default function App() {
   const [progress, setProgress] = useState(readSavedProgress);
-  const [isCompact, setIsCompact] = useState(() => window.innerWidth <= 700);
   const [entered, setEntered] = useState(false);
+  const [documentVisible, setDocumentVisible] = useState(() => !document.hidden);
   const [soundEnabled, setSoundEnabled] = useState(false);
   const [audioNotice, setAudioNotice] = useState('');
   const [pulse, setPulse] = useState(null);
   const [caption, setCaption] = useState('');
+  const [captionLeaving, setCaptionLeaving] = useState(false);
+  const [titleCard, setTitleCard] = useState(false);
+  const [titleLeaving, setTitleLeaving] = useState(false);
+  const [noteOpen, setNoteOpen] = useState(false);
+  const [storyCardExpanded, setStoryCardExpanded] = useState(false);
+  const [programmeOpen, setProgrammeOpen] = useState(false);
+  const [gramophoneOpen, setGramophoneOpen] = useState(false);
+  const [rosterOpen, setRosterOpen] = useState(false);
+  const [gateOpen, setGateOpen] = useState(false);
   const [transitioning, setTransitioning] = useState(false);
+  const [activatedObjects, setActivatedObjects] = useState([]);
+  const [finalePhase, setFinalePhase] = useState(0);
+  const [cottageWindowOpen, setCottageWindowOpen] = useState(false);
   const soundscape = useMemo(() => createSoundscape(), []);
   const timers = useRef([]);
+  const captionToken = useRef(0);
+  const titleToken = useRef(0);
   const scene = sceneContent[progress.activeScene];
   const clueFound = progress.discoveredClues.includes(scene.id);
+  const trackObjects = scene.requireAllObjects || scene.id === 'playground' || scene.id === 'yew-maze';
+  const clueVisible = clueFound || (scene.requireAllObjects && scene.objects.some((object) => object.clueTarget && activatedObjects.includes(object.id)));
   const activeIndex = SCENE_IDS.indexOf(scene.id);
-  const showPrints = clueFound || (pulse?.sceneId === 'north-gate' && pulse.objectId === 'shoe-tagged');
-  const viewBox = isCompact && scene.id === 'bandstand' ? '64 0 440 900' : '0 0 1600 900';
-
-  useEffect(() => {
-    function updateViewport() {
-      setIsCompact(window.innerWidth <= 700);
-    }
-
-    window.addEventListener('resize', updateViewport);
-    return () => window.removeEventListener('resize', updateViewport);
-  }, []);
+  const showPrints = clueFound || (pulse?.sceneId === 'north-gate' && pulse.objectId === 'shoe-pair');
+  const hintText = !caption && !clueFound
+    ? scene.id === 'keeper-cottage' && finalePhase === 1 ? 'Take the south gate key from the hook.'
+      : scene.id === 'south-gate' && finalePhase === 1 ? 'Ring the closing bell beside the gate.'
+        : scene.prompt
+    : '';
 
   useEffect(() => {
     try {
       window.localStorage.setItem(SAVE_KEY, serializeProgress(progress));
     } catch {
-      setAudioNotice('进度只会在本次访问中保留。');
+      setAudioNotice('Progress will only last for this visit.');
     }
   }, [progress]);
+
+  useEffect(() => {
+    const updateVisibility = () => setDocumentVisible(!document.hidden);
+    document.addEventListener('visibilitychange', updateVisibility);
+    return () => document.removeEventListener('visibilitychange', updateVisibility);
+  }, []);
+
+  useEffect(() => {
+    if (!noteOpen && !programmeOpen && !gramophoneOpen && !rosterOpen) return undefined;
+    const closeOnEscape = (event) => {
+      if (event.key === 'Escape') {
+        setNoteOpen(false);
+        setProgrammeOpen(false);
+        setGramophoneOpen(false);
+        setRosterOpen(false);
+        soundscape.stopGramophone();
+      }
+    };
+    window.addEventListener('keydown', closeOnEscape);
+    return () => window.removeEventListener('keydown', closeOnEscape);
+  }, [noteOpen, programmeOpen, gramophoneOpen, rosterOpen, soundscape]);
 
   useEffect(() => () => {
     timers.current.forEach((timer) => window.clearTimeout(timer));
@@ -167,16 +267,39 @@ export default function App() {
 
   function beginPark() {
     setEntered(true);
+    setTitleCard(true);
+    setTitleLeaving(false);
+    const token = ++titleToken.current;
+    schedule(() => {
+      if (titleToken.current === token) setTitleLeaving(true);
+    }, 3400);
+    schedule(() => {
+      if (titleToken.current === token) {
+        setTitleCard(false);
+        setTitleLeaving(false);
+      }
+    }, 4300);
+    soundscape.setScene(scene.id);
     const available = soundscape.setEnabled(true);
     setSoundEnabled(available);
-    if (!available) setAudioNotice('此浏览器无法播放声音。');
+    if (!available) setAudioNotice('This browser can\u2019t play sound.');
+  }
+
+  function dismissTitleCard() {
+    if (!titleCard || titleLeaving) return;
+    titleToken.current += 1;
+    setTitleLeaving(true);
+    schedule(() => {
+      setTitleCard(false);
+      setTitleLeaving(false);
+    }, 720);
   }
 
   function toggleSound() {
     const next = !soundEnabled;
     const available = soundscape.setEnabled(next);
     if (!available) {
-      setAudioNotice('此浏览器无法播放声音。');
+      setAudioNotice('This browser can\u2019t play sound.');
       return;
     }
     setSoundEnabled(next);
@@ -185,85 +308,190 @@ export default function App() {
 
   function handleObject(object) {
     if (!entered) return;
-    const cycle = (pulse?.cycle ?? 0) + 1;
-    setPulse({ sceneId: scene.id, objectId: object.id, cycle });
-    setCaption(object.response || '附近的公园传来回应。');
-    if (soundEnabled) soundscape.playCue(scene.soundCue);
-
-    schedule(() => {
-      setCaption('');
-      if (object.clueTarget) {
-        setProgress((current) => discoverClue(current, scene.id));
+    if (scene.id === 'keeper-cottage') {
+      if (object.kind === 'cottage-window') {
+        if (cottageWindowOpen) return;
+        setCottageWindowOpen(true);
+      } else if (finalePhase !== (object.clueTarget ? 1 : 0)) return;
+      else setFinalePhase(finalePhase + 1);
+      if (soundEnabled && object.soundCue) soundscape.playCue(object.soundCue);
+      const token = ++captionToken.current;
+      setCaption(object.response);
+      setCaptionLeaving(false);
+      if (object.kind === 'journal') schedule(() => setNoteOpen(true), 900);
+      if (object.clueTarget) schedule(() => setProgress((current) => discoverClue(current, scene.id)), 1250);
+      schedule(() => { if (captionToken.current === token) setCaption(''); }, 3600);
+      return;
+    }
+    if (scene.id === 'south-gate') {
+      if (finalePhase !== (object.clueTarget ? 1 : 0)) return;
+      setFinalePhase(finalePhase + 1);
+      if (soundEnabled && object.soundCue) soundscape.playCue(object.soundCue);
+      const token = ++captionToken.current;
+      setCaption(object.response);
+      setCaptionLeaving(false);
+      if (object.clueTarget) schedule(() => setProgress((current) => discoverClue(current, scene.id)), 2600);
+      schedule(() => { if (captionToken.current === token) setCaption(''); }, 3600);
+      return;
+    }
+    if (trackObjects) {
+      if (activatedObjects.includes(object.id)) {
+        if (object.kind === 'roster') setRosterOpen(true);
+        if (object.kind === 'rose') setNoteOpen(true);
+        return;
       }
-    }, object.clueTarget ? 760 : 2100);
+      const next = [...activatedObjects, object.id];
+      setActivatedObjects(next);
+      if (soundEnabled && object.soundCue) soundscape.playCue(object.soundCue);
+      const token = ++captionToken.current;
+      setCaption(object.response);
+      setCaptionLeaving(false);
+      if (object.kind === 'roster') setRosterOpen(true);
+      if (object.kind === 'rose') schedule(() => {
+        if (captionToken.current === token) setNoteOpen(true);
+      }, 900);
+      if (next.length === scene.objects.length) {
+        setProgress((current) => discoverClue(current, scene.id));
+        if (soundEnabled && scene.id === 'playground') soundscape.playCue('playground-footsteps');
+      }
+      schedule(() => { if (captionToken.current === token) setCaption(''); }, 3600);
+      return;
+    }
+    const cycle = (pulse?.cycle ?? 0) + 1;
+    const token = ++captionToken.current;
+    const hold = object.clueTarget ? 4200 : 4800;
+    const cue = object.soundCue !== undefined ? object.soundCue : scene.soundCue;
+    setPulse({ sceneId: scene.id, objectId: object.id, cycle });
+    if (object.kind === 'gramophone') setGramophoneOpen(true);
+    if (object.opensNote) {
+      if (soundEnabled && cue) soundscape.playCue(cue);
+      schedule(() => setNoteOpen(true), 320);
+      return;
+    }
+    if (object.kind === 'programme') schedule(() => setProgrammeOpen(true), 650);
+    setCaption(object.response || 'Somewhere in the park, something answers.');
+    setCaptionLeaving(false);
+    if (soundEnabled && cue) soundscape.playCue(cue);
+
+    if (object.clueTarget) {
+      schedule(() => {
+        setProgress((current) => discoverClue(current, scene.id));
+      }, 760);
+    }
+    schedule(() => {
+      if (captionToken.current === token) setCaptionLeaving(true);
+    }, hold);
+    schedule(() => {
+      if (captionToken.current === token) {
+        setCaption('');
+        setCaptionLeaving(false);
+      }
+    }, hold + 950);
   }
 
   function handleSceneChange(sceneId) {
     if (!canOpenScene(progress, sceneId)) return;
+    setStoryCardExpanded(false);
     setTransitioning(true);
+    soundscape.stopSamples();
+    soundscape.setScene(sceneId);
+    captionToken.current += 1;
+    setActivatedObjects([]);
+    setFinalePhase(0);
+    setCottageWindowOpen(false);
+    setNoteOpen(false);
+    setProgrammeOpen(false);
+    setGramophoneOpen(false);
+    setRosterOpen(false);
     setCaption('');
+    setCaptionLeaving(false);
     setPulse(null);
     setProgress((current) => openScene(current, sceneId));
     schedule(() => setTransitioning(false), 950);
   }
 
-  function handlePointerMove(event) {
-    if (event.pointerType !== 'mouse') return;
-    const bounds = event.currentTarget.getBoundingClientRect();
-    const x = ((event.clientX - bounds.left) / bounds.width - 0.5) * -10;
-    const y = ((event.clientY - bounds.top) / bounds.height - 0.5) * -8;
-    event.currentTarget.style.setProperty('--look-x', `${x.toFixed(1)}px`);
-    event.currentTarget.style.setProperty('--look-y', `${y.toFixed(1)}px`);
-  }
-
-  function handlePointerLeave(event) {
-    event.currentTarget.style.setProperty('--look-x', '0px');
-    event.currentTarget.style.setProperty('--look-y', '0px');
+  function restartPark() {
+    setStoryCardExpanded(false);
+    soundscape.stopSamples();
+    soundscape.setScene(SCENE_IDS[0]);
+    captionToken.current += 1;
+    setFinalePhase(0);
+    setCottageWindowOpen(false);
+    setCaption('');
+    setPulse(null);
+    setProgress(createInitialProgress());
   }
 
   return (
     <main
-      className={`park-game ambient-${scene.ambient} ${entered ? 'is-entered' : ''} ${transitioning ? 'is-transitioning' : ''} ${pulse?.sceneId === scene.id && scene.id === 'north-gate' ? 'shoes-roused' : ''}`}
-      onPointerMove={handlePointerMove}
-      onPointerLeave={handlePointerLeave}
+      className={`park-game handdrawn-scene scene-${scene.id} finale-phase-${finalePhase} ambient-${scene.ambient} ${entered ? 'is-entered' : ''} ${entered && documentVisible ? 'is-running' : ''} ${transitioning ? 'is-transitioning' : ''}`}
     >
-      <svg className="park-world" viewBox={viewBox} preserveAspectRatio={scene.mobileFocus} role="group" aria-label={scene.title} aria-hidden={!entered}>
-        <image className="park-painting" href={scene.image} x="0" y="0" width="1600" height="900" preserveAspectRatio="none" role="img" aria-label={scene.imageDescription} />
-        <rect className="paint-grade" width="1600" height="900" />
+      <svg className="park-world" viewBox="0 0 1672 941" preserveAspectRatio="none" role="group" aria-label={scene.title} aria-hidden={!entered}>
+        <defs>
+          <filter id="repair-feather" x="0" y="0" width="1672" height="941" filterUnits="userSpaceOnUse">
+            <feGaussianBlur stdDeviation="5" />
+          </filter>
+          <mask id="gate-clean-mask" x="0" y="0" width="1672" height="941" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse">
+            <rect width="1672" height="941" fill="black" />
+            <path className="repair-region" d="M686 72Q710 68 731 77L728 149Q738 153 744 169Q741 190 723 199Q692 208 670 193Q659 184 661 168Q670 154 686 149Z M786 139Q810 134 834 146L839 228Q849 243 843 263Q837 281 820 287Q799 286 786 274Q778 261 785 243Z" fill="white" filter="url(#repair-feather)" />
+          </mask>
+        </defs>
+        <image className="park-painting" href={scene.background ?? scene.image} x="0" y="0" width="1672" height="941" preserveAspectRatio="none" role="img" aria-label={scene.imageDescription} />
+        {scene.id === 'south-gate' && (
+          <g className="finale-background-art" aria-hidden="true">
+            <image className="final-keeper" href="./images/handdrawn/finale/10-lantern-keeper.png" x="1160" y="485" width="175" height="265" preserveAspectRatio="none" />
+            <image className="final-shoe final-shoe-russet" href="./images/handdrawn/finale/10-shoes-russet.png" x="250" y="105" width="300" height="200" preserveAspectRatio="none" />
+            <image className="final-shoe final-shoe-tan" href="./images/handdrawn/finale/10-shoes-tan.png" x="425" y="265" width="280" height="187" preserveAspectRatio="none" />
+            <image className="final-shoe final-shoe-dark" href="./images/handdrawn/finale/10-shoes-dark.png" x="620" y="245" width="220" height="247" preserveAspectRatio="none" />
+          </g>
+        )}
+        {scene.cleanImage && <image className="park-painting scene-clean-patch" href={scene.cleanImage} x="0" y="0" width="1672" height="941" preserveAspectRatio="none" mask="url(#gate-clean-mask)" aria-hidden="true" />}
+        {scene.id === 'north-gate' && (
+          <g className="gate-interaction" role="button" tabIndex={entered ? 0 : -1} aria-label={gateOpen ? 'Park gates are open' : 'Open the park gates'} aria-pressed={gateOpen}
+            onClick={() => setGateOpen(true)} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setGateOpen(true); } }}>
+            <image className={`gate-state ${gateOpen ? 'is-hidden' : ''}`} href="./images/handdrawn/gate-closed.png" x="50" y="420" width="708" height="420" preserveAspectRatio="none" aria-hidden="true" />
+            <image className={`gate-state ${gateOpen ? '' : 'is-hidden'}`} href="./images/handdrawn/gate-open.png" x="70" y="420" width="660" height="420" preserveAspectRatio="none" aria-hidden="true" />
+            <rect className="gate-hit-area" x="145" y="490" width="555" height="320" />
+          </g>
+        )}
+        <rect className="paint-grade" width="1672" height="941" />
+        {scene.id === 'playground' && clueFound && <image className="playground-prints" href="./images/handdrawn/interactive/playground-bootprints.png" x="770" y="650" width="560" height="260" preserveAspectRatio="none" aria-hidden="true" />}
         {showPrints && scene.id === 'north-gate' && (
           <g className="prints-reveal">
-            {[0, 1, 2, 3, 4].map((step) => {
-              const x = 1030 + step * 37;
-              const y = 702 + (step % 2) * 22;
+            {[
+              { x: 930, y: 704, angle: 75, scale: 0.72 },
+              { x: 972, y: 684, angle: 81, scale: 0.68 },
+              { x: 1015, y: 695, angle: 76, scale: 0.65 },
+              { x: 1058, y: 669, angle: 82, scale: 0.62 },
+              { x: 1101, y: 667, angle: 78, scale: 0.59 },
+            ].map(({ x, y, angle, scale }, step) => {
               return (
-                <path
-                  key={step}
-                  d={`M${x - 8} ${y + 13}C${x - 12} ${y + 6},${x - 10} ${y - 11},${x - 5} ${y - 18}Q${x} ${y - 25},${x + 5} ${y - 18}C${x + 10} ${y - 11},${x + 12} ${y + 6},${x + 8} ${y + 13}Q${x} ${y + 23},${x - 8} ${y + 13}Z`}
-                  transform={`rotate(-12 ${x} ${y})`}
-                />
+                <g key={step} transform={`translate(${x} ${y}) rotate(${angle}) scale(${scale})`}>
+                  <image
+                    className="wet-print-art"
+                    href="./images/handdrawn/wet-boot-print.png"
+                    x="-22"
+                    y="-33"
+                    width="44"
+                    height="66"
+                    transform={step % 2 ? 'scale(-1 1)' : undefined}
+                    preserveAspectRatio="none"
+                  />
+                </g>
               );
             })}
           </g>
         )}
-        {scene.id === 'bandstand' && (clueFound || pulse?.sceneId === 'bandstand') && (
-          <g transform="translate(116 178)">
-            <g className={`fete-program ${pulse?.sceneId === 'bandstand' ? 'programme-lifting' : ''}`}>
-              <path className="programme-paper" d="M0 0l148 7l-7 190l-136 -8z" />
-              <path className="programme-rule" d="M18 52l110 5m-113 19l105 4m-107 17l91 4" />
-              <text className="programme-title" x="17" y="34">秋季庆典</text>
-              <text className="programme-date" x="18" y="145">1947年11月2日</text>
-              <path className="programme-fold" d="M125 6l23 1l-1 27z" />
-            </g>
-          </g>
-        )}
         {scene.objects.map((object) => (
           <SceneObject
-            key={`${scene.id}-${pulse?.cycle ?? 0}-${object.id}`}
+            key={trackObjects || ['branch', 'cottage-window', 'journal', 'key', 'south-door', 'closing-bell'].includes(object.kind) ? object.id : `${scene.id}-${pulse?.cycle ?? 0}-${object.id}`}
             sceneId={scene.id}
             object={object}
             pulse={pulse}
             clueFound={clueFound}
             entered={entered}
+            playing={trackObjects && activatedObjects.includes(object.id) || scene.id === 'keeper-cottage' && (object.kind === 'cottage-window' ? cottageWindowOpen : finalePhase >= (object.clueTarget ? 2 : 1)) || scene.id === 'south-gate' && finalePhase >= (object.clueTarget ? 2 : 1)}
+            enabled={scene.id === 'keeper-cottage' ? object.kind === 'cottage-window' ? !cottageWindowOpen : finalePhase === (object.clueTarget ? 1 : 0) : scene.id === 'south-gate' ? finalePhase === (object.clueTarget ? 1 : 0) : true}
             onActivate={handleObject}
           />
         ))}
@@ -280,39 +508,101 @@ export default function App() {
       </div>
 
       <header className="game-header" aria-hidden={!entered}>
-        <div className="park-mark">
-          <span className="park-mark-ring" aria-hidden="true">鞋</span>
-          <span>鞋树怪谈</span>
-        </div>
         <div className="chapter-readout" aria-live="polite">
           <h1 className="chapter-title">{scene.title}</h1>
-          <span className="readout-rule" aria-hidden="true" />
-          <span>第 {scene.number} 幕 <i>/</i> 共 {TOTAL_SCENES} 幕</span>
+          <span className="chapter-meta">Scene {scene.number} of {TOTAL_SCENES}</span>
         </div>
-        <button className="sound-control" type="button" onClick={toggleSound} disabled={!entered} aria-pressed={soundEnabled} aria-label={soundEnabled ? '关闭声音' : '开启声音'}>
-          <SoundGlyph enabled={soundEnabled} />
-          <span>{soundEnabled ? '声音开启' : '声音关闭'}</span>
+        <button className="sound-control" type="button" onClick={toggleSound} disabled={!entered} aria-pressed={soundEnabled} aria-label={soundEnabled ? 'Mute sound' : 'Unmute sound'}>
+          {soundEnabled ? <span className="handdrawn-sound-mark" aria-hidden="true" /> : <SoundGlyph enabled={soundEnabled} />}
+          <span>{soundEnabled ? 'Sound on' : 'Sound off'}</span>
         </button>
       </header>
 
-      <div className="scene-prompt" id="scene-prompt" aria-live="polite" aria-hidden={!entered}>
-        <span className="prompt-pin" aria-hidden="true" />
-          <span>{caption || (clueFound ? `线索已发现 · ${scene.number}` : scene.prompt)}</span>
-      </div>
+      {noteOpen && scene.note && (
+        <div className="note-veil" role="presentation" onClick={() => setNoteOpen(false)}>
+          <article className="note-sheet" role="dialog" aria-modal="true" aria-labelledby="note-title" onClick={(event) => event.stopPropagation()}>
+            <img className="note-paper-art" src="./images/handdrawn/journal-page.png" alt="" aria-hidden="true" />
+            <button className="note-close" type="button" aria-label="Close the note" onClick={() => setNoteOpen(false)}>×</button>
+            <p className="note-mark">{scene.note.mark}</p>
+            <h2 className="note-title" id="note-title">{scene.note.title}</h2>
+            <p className="note-body">{scene.note.body}</p>
+            <p className="note-foot">{scene.note.foot}</p>
+          </article>
+        </div>
+      )}
 
-      <section className={`story-ink ${clueFound ? 'story-ink-found' : ''}`} aria-live="polite" aria-atomic="true" aria-hidden={!entered}>
-        {clueFound
-          ? <h2 className="ink-heading">{scene.clueTitle}</h2>
-          : <p className="ink-heading">{scene.copy}</p>}
-        {clueFound && <p className="ink-copy">{scene.clue}</p>}
+      {programmeOpen && scene.id === 'bandstand' && (
+        <div className="note-veil" role="presentation" onClick={() => setProgrammeOpen(false)}>
+          <article className="programme-sheet" role="dialog" aria-modal="true" aria-labelledby="programme-title" onClick={(event) => event.stopPropagation()}>
+            <img className="programme-paper-art" src="./images/handdrawn/autumn-programme-open.png" alt="" aria-hidden="true" />
+            <button className="programme-close" type="button" aria-label="Close the programme" onClick={() => setProgrammeOpen(false)}>×</button>
+            <p className="programme-mark">2 November 1947</p>
+            <h2 id="programme-title">Autumn Fete<br />Programme</h2>
+            <p className="programme-item">Bandstand · Waltz</p>
+            <p className="programme-end">Nine o’clock — the band goes home</p>
+          </article>
+        </div>
+      )}
+
+      {rosterOpen && scene.id === 'cricket-pavilion' && (
+        <div className="note-veil" role="presentation" onClick={() => setRosterOpen(false)}>
+          <div className="roster-sheet" role="dialog" aria-modal="true" aria-label="Keeper’s duty roster" onClick={(event) => event.stopPropagation()}>
+            <img src="./images/handdrawn/interactive/07-duty-roster-readable-en.png" alt="Duty roster: the old south gate is not yet checked" />
+            <button className="roster-close" type="button" aria-label="Close the roster" onClick={() => setRosterOpen(false)}>×</button>
+          </div>
+        </div>
+      )}
+
+      {gramophoneOpen && scene.id === 'bandstand' && (
+        <div className="note-veil" role="presentation" onClick={() => { setGramophoneOpen(false); soundscape.stopGramophone(); }}>
+          <div className="gramophone-sheet" role="dialog" aria-modal="true" aria-label="Gramophone" onClick={(event) => event.stopPropagation()}>
+            <button className="gramophone-close" type="button" aria-label="Close the gramophone" onClick={() => { setGramophoneOpen(false); soundscape.stopGramophone(); }}>×</button>
+            <img src="./images/handdrawn/手绘留声机透明 gif.gif" alt="A gramophone turning" />
+          </div>
+        </div>
+      )}
+
+      {hintText && (
+        <div className="scene-prompt" id="scene-prompt" aria-live="polite" aria-hidden={!entered}>
+          <span className="prompt-pin" aria-hidden="true" />
+          <span>{hintText}</span>
+        </div>
+      )}
+
+      {caption && (
+        <div className={`scene-caption ${captionLeaving ? 'is-leaving' : ''}`} role="status" aria-live="polite" aria-hidden={!entered}>
+          <span className="caption-mark" aria-hidden="true" />
+          <span>{caption}</span>
+        </div>
+      )}
+
+
+      <section className={`story-ink north-gate-note ${clueVisible ? 'story-ink-found' : ''}`} aria-hidden={!entered}>
+        <img className="ink-paper" src="./images/handdrawn/north-gate-note.png" alt="" />
+        <div id="story-card-text" aria-live="polite" aria-atomic="true">
+          {clueVisible
+            ? <h2 className="ink-heading">{scene.clueTitle}</h2>
+            : <p className="ink-heading">{scene.copy}</p>}
+          {clueVisible && <p className="ink-copy">{scene.clue}</p>}
+        </div>
+        <button
+          className="story-card-toggle"
+          type="button"
+          aria-label={storyCardExpanded ? 'Shrink story card' : 'Enlarge story card'}
+          aria-expanded={storyCardExpanded}
+          aria-controls="story-card-text"
+          disabled={!entered}
+          onClick={() => setStoryCardExpanded((expanded) => !expanded)}
+        />
       </section>
 
-      <nav className="route-line" aria-label="公园地点解锁进度" aria-hidden={!entered}>
-        <span className="route-progress" style={{ width: `${(progress.discoveredClues.length / TOTAL_SCENES) * 100}%` }} />
-        {Array.from({ length: TOTAL_SCENES }, (_, index) => {
+      <nav className="route-line" aria-label="Park route progress" aria-hidden={!entered}>
+        <div className="route-track">
+          <span className="route-progress" style={{ width: `${(progress.discoveredClues.length / TOTAL_SCENES) * 100}%` }} />
+          {Array.from({ length: TOTAL_SCENES }, (_, index) => {
           const sceneId = SCENE_IDS[index];
           const open = sceneId ? canOpenScene(progress, sceneId) : false;
-          const destination = sceneId ? sceneContent[sceneId].title : '后续地点';
+          const destination = sceneId ? sceneContent[sceneId].title : 'Later stops';
           return (
             <button
               key={sceneId || `future-${index}`}
@@ -320,27 +610,26 @@ export default function App() {
               type="button"
               disabled={!entered || !open}
               onClick={() => sceneId && handleSceneChange(sceneId)}
-              aria-label={`第${String(index + 1).padStart(2, '0')}幕：${destination}${open ? '' : '，尚未解锁'}`}
+              aria-label={`Scene ${String(index + 1).padStart(2, '0')}: ${destination}${open ? '' : ' — locked'}`}
               aria-current={sceneId === scene.id ? 'step' : undefined}
             >
               <span />
             </button>
           );
         })}
-        <span className="route-ending" aria-hidden="true">· · ·</span>
+        </div>
       </nav>
 
       {clueFound && activeIndex < SCENE_IDS.length - 1 && (
         <button className="walk-on" type="button" aria-hidden={!entered} disabled={!entered} onClick={() => handleSceneChange(SCENE_IDS[activeIndex + 1])}>
-          <span>继续前行</span><span aria-hidden="true">↗</span>
+          <span>Walk on</span><span aria-hidden="true">↗</span>
         </button>
       )}
       {clueFound && activeIndex === SCENE_IDS.length - 1 && (
-        <button className="walk-on ending-action" type="button" aria-hidden={!entered} disabled={!entered} onClick={() => handleSceneChange('north-gate')}>
-          <span>沿原路返回</span><span aria-hidden="true">↶</span>
+        <button className="walk-on ending-action" type="button" aria-hidden={!entered} disabled={!entered} onClick={restartPark}>
+          <span>Walk the park again</span><span aria-hidden="true">↶</span>
         </button>
       )}
-      {audioNotice && <span className="audio-notice" role="status">{audioNotice}</span>}
 
       {!entered && (
         <div className="opening-screen" role="dialog" aria-modal="true" aria-labelledby="opening-title">
